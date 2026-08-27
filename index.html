@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Đường Đua Tử Thần: Realistic Apocalypse</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700;900&family=Orbitron:wght@700;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #0d0f12;
+            color: #ffffff;
+            font-family: 'Roboto Condensed', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            max-width: 520px;
+            height: 100vh;
+            max-height: 880px;
+            background-color: #1a1c23;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            perspective: 800px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #2b2c34;
+            transform: rotateX(25deg) scale(1.15);
+            transform-origin: bottom center;
+            transition: transform 0.1s linear;
+        }
+
+        /* BẢNG HUD THÔNG TIN */
+        #hud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .hud-card {
+            background: rgba(18, 20, 26, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        .hud-val {
+            color: #f39c12;
+            font-weight: 900;
+        }
+
+        .hearts-container {
+            color: #e74c3c;
+            font-size: 14px;
+        }
+
+        /* CẢNH BÁO XE ĐIÊN SẮP RA */
+        #crazy-alert {
+            position: absolute;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(217, 4, 41, 0.9);
+            color: #fff;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 900;
+            display: none;
+            z-index: 15;
+            box-shadow: 0 0 15px rgba(217, 4, 41, 0.8);
+            animation: pulse-alert 0.2s infinite alternate;
+        }
+
+        @keyframes pulse-alert {
+            from {
+                transform: translateX(-50%) scale(0.95);
+            }
+
+            to {
+                transform: translateX(-50%) scale(1.05);
+            }
+        }
+
+        /* OVERLAYS & MODALS */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(10, 12, 16, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 24px;
+            text-align: center;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            color: #f39c12;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 8px rgba(243, 156, 18, 0.4);
+        }
+
+        p.subtitle {
+            font-size: 12px;
+            color: #a0a5b5;
+            margin-bottom: 16px;
+            max-width: 90%;
+            line-height: 1.5;
+        }
+
+        .btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 900;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #e67e22, #d35400);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 6px 0;
+            width: 85%;
+            max-width: 280px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            transition: all 0.15s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #34495e, #2c3e50);
+        }
+
+        .btn-shop {
+            background: linear-gradient(135deg, #27ae60, #209250);
+        }
+
+        /* TOGGLE CHUỘT BÊN NGOÀI MENU */
+        .option-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 10px 0 16px 0;
+            font-size: 13px;
+            color: #e2e8f0;
+            background: rgba(255, 255, 255, 0.06);
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+        }
+
+        .option-box input {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        /* MODAL CỬA HÀNG (SHOP) */
+        #shop-modal {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: #0f1117;
+            z-index: 150;
+            flex-direction: column;
+            padding: 16px;
+        }
+
+        .shop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 8px;
+        }
+
+        .shop-grid {
+            flex: 1;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding-right: 4px;
+        }
+
+        .skin-card {
+            background: #181b24;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .skin-card.active {
+            border-color: #27ae60;
+            background: #1c2720;
+        }
+
+        .skin-canvas {
+            width: 60px;
+            height: 90px;
+            margin: 6px 0;
+        }
+
+        .skin-name {
+            font-size: 11px;
+            font-weight: bold;
+            color: #f1f5f9;
+        }
+
+        .skin-stat {
+            font-size: 9px;
+            color: #3498db;
+            margin: 2px 0;
+        }
+
+        .skin-btn {
+            font-size: 10px;
+            padding: 6px 10px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 6px;
+            font-weight: bold;
+        }
+
+        .skin-btn-buy {
+            background: #f39c12;
+            color: #fff;
+        }
+
+        .skin-btn-equip {
+            background: #27ae60;
+            color: #fff;
+        }
+
+        .skin-btn-equipped {
+            background: #7f8c8d;
+            color: #fff;
+            cursor: default;
+        }
+
+        /* RƯƠNG BÍ ẨN (CHEST UI) */
+        #chest-modal {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 200;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chest-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            color: #f1c40f;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #f39c12;
+            text-align: center;
+        }
+
+        .chest-cards {
+            display: flex;
+            gap: 12px;
+            padding: 10px;
+        }
+
+        .chest-card {
+            background: #1e272e;
+            border: 2px solid #34495e;
+            border-radius: 8px;
+            width: 100px;
+            height: 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            text-align: center;
+            padding: 8px;
+        }
+
+        .chest-card:hover {
+            transform: scale(1.05);
+            border-color: #f1c40f;
+            box-shadow: 0 0 15px rgba(241, 196, 15, 0.5);
+        }
+
+        .chest-card-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .chest-card-desc {
+            font-size: 11px;
+            color: #ecf0f1;
+            font-weight: bold;
+        }
+
+        /* NÚT ĐIỀU KHIỂN CẢM ỨNG TRÊN MÀN HÌNH (DÙNG CHO MOBILE) */
+        .touch-controls {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .touch-group {
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .touch-btn {
+            width: 52px;
+            height: 52px;
+            background: rgba(20, 24, 33, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            color: #fff;
+            font-size: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .touch-btn:active {
+            background: rgba(243, 156, 18, 0.6);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="game-container">
+        <!-- CANVAS HIỂN THỊ TRÒ CHƠI -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- THÔNG BÁO HUD -->
+        <div id="hud">
+            <div class="hud-card">
+                ĐIỂM: <span class="hud-val" id="hud-score">0</span><br>
+                TIỀN: <span class="hud-val" style="color:#2ecc71;" id="hud-coins">$0</span>
+            </div>
+            <div class="hud-card" style="text-align: center;">
+                TỐC ĐỘ<br>
+                <span class="hud-val" style="color:#3498db; font-size:13px;" id="hud-speed">80 KM/H</span>
+            </div>
+            <div class="hud-card" style="text-align: right;">
+                MẠNG SỐNG<br>
+                <span class="hearts-container" id="hud-hearts">♥♥♥</span>
+            </div>
+        </div>
+
+        <!-- THANH MÁU (HP) & ĐẠN (AMMO) DƯỚI HUD -->
+        <div
+            style="position: absolute; top: 65px; left: 12px; z-index: 10; pointer-events: none; display: flex; flex-direction: column; gap: 4px;">
+            <div
+                style="background: rgba(0,0,0,0.5); border: 1px solid #c0392b; width: 120px; height: 12px; border-radius: 6px; overflow: hidden;">
+                <div id="hud-hp-bar" style="background: #e74c3c; width: 100%; height: 100%; transition: width 0.2s;">
+                </div>
+            </div>
+            <div
+                style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: #ecf0f1; font-weight: bold; text-shadow: 1px 1px 2px #000;">
+                HP: <span id="hud-hp-val">100</span> | ĐẠN: <span id="hud-ammo" style="color: #f1c40f;">0</span> | BOM:
+                <span id="hud-bombs" style="color: #e74c3c;">0</span>
+            </div>
+        </div>
+
+        <!-- BÁO XE ĐIÊN SẮP TỚI -->
+        <div id="crazy-alert">🚨 CẢNH BÁO XE ĐIÊN LÀN <span id="alert-lane">3</span>: <span id="alert-timer">3</span>S
+            🚨</div>
+
+        <!-- BẢNG CẢM ỨNG NÚT BẤM DÀNH CHO DI ĐỘNG -->
+        <div class="touch-controls">
+            <div class="touch-group">
+                <div class="touch-btn" id="btn-left">◄</div>
+                <div class="touch-btn" id="btn-right">►</div>
+            </div>
+            <div class="touch-group">
+                <div class="touch-btn" id="btn-down" style="background:rgba(231,76,60,0.5);">▼</div>
+                <div class="touch-btn" id="btn-up" style="background:rgba(39,174,96,0.5);">▲</div>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH BẮT ĐẦU (START MENU) -->
+        <div class="overlay" id="start-screen">
+            <h1>ĐƯỜNG ĐUA TỬ THẦN</h1>
+            <p class="subtitle">
+                🚗 <b>5 Làn Đường Thực Tế</b> - Tòa nhà & Đèn Đường Buổi Tối!<br>
+                🚛 <b>4 Loại Xe:</b> Xe máy, Ô tô, Xe buýt, Xe tải Container.<br>
+                ▲ <b>Đường Dốc:</b> Bay qua chướng ngại | 🔥 <b>Nitro Cam:</b> Ủi nổ xe.<br>
+                ⚡ <b>Nitro Tím:</b> Sóng xung kích dọn đường.
+            </p>
+
+            <label class="option-box" for="mouse-toggle">
+                <input type="checkbox" id="mouse-toggle">
+                <span>Dùng Chuột (Lái, Trái=Bắn, Phải=Tăng tốc) | Space = Thả Bom</span>
+            </label>
+
+            <button class="btn" id="btn-start" style="margin-bottom: 12px;">BẮT ĐẦU ĐUA NGAY</button>
+            <div style="display:flex; gap: 10px; width: 100%; max-width: 320px; justify-content: center;">
+                <button class="btn btn-shop" id="btn-open-shop" style="flex:1; padding: 12px 10px;">🛒 MUA XE</button>
+                <button class="btn btn-secondary" id="btn-guide" style="flex:1; padding: 12px 10px;">[?] HƯỚNG
+                    DẪN</button>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH HƯỚNG DẪN CHƠI -->
+        <div id="guide-modal" class="overlay hidden">
+            <h1 style="font-size: 18px;">HƯỚNG DẪN CHƠI</h1>
+            <div
+                style="text-align: left; background: rgba(0,0,0,0.8); padding: 15px; border-radius: 8px; font-size: 13px; line-height: 1.6; max-height: 380px; overflow-y: auto; width: 95%;">
+                <b style="color: #f1c40f;">🕹️ ĐIỀU KHIỂN:</b><br>
+                - Bàn phím: Mũi tên hoặc A/D (Lái), Lên/Xuống (Tốc độ). Phím SPACE để Thả Bom.<br>
+                - Chuột: Bật ở màn hình chính. Di chuột để lái, Chuột Phải = Tăng tốc, Chuột Trái = Bắn đạn.<br><br>
+
+                <b style="color: #2ecc71;">🎁 VẬT PHẨM:</b><br>
+                - 💰 <b>Tiền:</b> Mua xe mới.<br>
+                - 🔥 <b>Nitro Cam / Tím:</b> Tăng tốc mạnh / Sóng xung kích.<br>
+                - 🌈 <b>Cầu Vồng:</b> Xe xuyên thấu chướng ngại vật.<br>
+                - 🚀 <b>Tên Lửa:</b> Chạy xé gió, húc nổ xe địch.<br>
+                - 🔫 <b>Đạn:</b> Dùng chuột trái click vào xe địch để bắn nổ.<br>
+                - 💣 <b>Bom:</b> Nhặt bom, ấn Space thả lại phía sau bẫy kẻ thù.<br>
+                - 🎁 <b>Rương 3 Lựa Chọn:</b> Pause game và nhận thưởng ngẫu nhiên.<br><br>
+
+                <b style="color: #e74c3c;">🚧 CHƯỚNG NGẠI:</b><br>
+                - Rào cản (Kẹt), Hố thụt (Chết), Thiên thạch rơi.<br>
+                - 🪨 <b>Đường đá:</b> Gây rung lắc màn hình.<br>
+                - 🛢️ <b>Vết dầu:</b> Trơn trượt làm xe quay mòng mòng và mất HP.<br>
+                - 🚨 <b>Boy Phố:</b> Xe máy lạng lách kinh hoàng vô hạn.<br>
+                - 🚚 <b>Xe tải điên:</b> Vạch cảnh báo đỏ, lao lên cực nhanh.
+            </div>
+            <button class="btn btn-secondary" id="btn-close-guide" style="margin-top: 15px;">X ĐÓNG</button>
+        </div>
+
+        <!-- MODAL SHOP (CỬA HÀNG 10 SKINS) -->
+        <div id="shop-modal">
+            <div class="shop-header">
+                <div>
+                    <h2 style="font-family:'Orbitron'; font-size:16px; color:#f39c12;">CỬA HÀNG SKINS</h2>
+                    <span style="font-size:12px; color:#2ecc71;" id="shop-coins-display">Số Dư: $0</span>
+                </div>
+                <button class="btn btn-secondary" id="btn-close-shop" style="width:auto; padding:6px 12px; margin:0;">X
+                    ĐÓNG</button>
+            </div>
+            <div class="shop-grid" id="shop-grid">
+                <!-- Nội dung 10 Skins sẽ được Javascript chèn vào -->
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH GAME OVER -->
+        <div class="overlay hidden" id="game-over-screen">
+            <h1 id="death-title" style="color:#e74c3c;">BẠN ĐÃ TÔNG XE!</h1>
+            <p class="subtitle" id="death-reason">Đã xảy ra va chạm nghiêm trọng trên đường cao tốc.</p>
+            <div style="font-family:'Orbitron'; font-size:16px; color:#f39c12; margin-bottom:12px;" id="final-stats">
+                Điểm: 0 | Tiền Thưởng: +$0
+            </div>
+            <button class="btn" id="btn-restart">THỬ LẠI NGAY</button>
+            <button class="btn btn-secondary" id="btn-home">MÀN HÌNH CHÍNH</button>
+        </div>
+
+        <!-- MÀN HÌNH MỞ RƯƠNG (CHEST MODAL) -->
+        <div id="chest-modal">
+            <div class="chest-title">BẠN ĐÃ TÌM THẤY RƯƠNG BÁU!</div>
+            <div class="chest-cards" id="chest-cards-container">
+                <!-- Javascript sẽ render 3 thẻ bài vào đây -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ====================================================
+           ÂM THANH GIẢ LẬP SỬ DỤNG WEB AUDIO API
+           ==================================================== */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'explode') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+                } else if (type === 'item') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(450, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+                } else if (type === 'hit') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+                }
+            } catch (e) { }
+        }
+
+        /* ====================================================
+           DANH SÁCH 10 SKINS & DỮ LIỆU CỬA HÀNG
+           ==================================================== */
+        const SKINS = [
+            { id: 0, name: 'Xe Sedan Cổ Điển', price: 0, speedBonus: 0, extraLives: 0, color: '#3498db', accent: '#1d6fa5', bodyType: 'car' },
+            { id: 1, name: 'Xe Thể Thao Đỏ', price: 300, speedBonus: 10, extraLives: 0, color: '#e74c3c', accent: '#922b21', bodyType: 'sport' },
+            { id: 2, name: 'Xe Cảnh Sát Tuần Tra', price: 800, speedBonus: 15, extraLives: 1, color: '#2c3e50', accent: '#f1c40f', bodyType: 'police' },
+            { id: 3, name: 'Xe Bán Tải Xanh', price: 1500, speedBonus: 10, extraLives: 2, color: '#2980b9', accent: '#1f618d', bodyType: 'truck' },
+            { id: 4, name: 'Xe Đua F1 Tốc Độ', price: 2500, speedBonus: 30, extraLives: 0, color: '#f39c12', accent: '#d35400', bodyType: 'f1' },
+            { id: 5, name: 'Xe Bọc Thép Hạng Nhẹ', price: 4000, speedBonus: 15, extraLives: 3, color: '#7f8c8d', accent: '#34495e', bodyType: 'armored' },
+            { id: 6, name: 'Xe Quý Tộc Hoàng Gia', price: 6000, speedBonus: 25, extraLives: 1, color: '#9b59b6', accent: '#f1c40f', bodyType: 'luxe' },
+            { id: 7, name: 'Xe Quái Vật Bánh Lớn', price: 8500, speedBonus: 20, extraLives: 3, color: '#16a085', accent: '#e74c3c', bodyType: 'monster' },
+            { id: 8, name: 'Xe Siêu Tốc Bạc', price: 12000, speedBonus: 35, extraLives: 2, color: '#bdc3c7', accent: '#2c3e50', bodyType: 'silver' },
+            { id: 9, name: 'Xe Đua Huyền Thoại Đen', price: 18000, speedBonus: 45, extraLives: 4, color: '#111111', accent: '#f39c12', bodyType: 'legend' }
+        ];
+
+        let coins = parseInt(localStorage.getItem('dt_coins') || '0');
+        let ownedSkins = JSON.parse(localStorage.getItem('dt_skins') || '[0]');
+        let activeSkinId = parseInt(localStorage.getItem('dt_active_skin') || '0');
+
+        function saveUserData() {
+            localStorage.setItem('dt_coins', coins);
+            localStorage.setItem('dt_skins', JSON.stringify(ownedSkins));
+            localStorage.setItem('dt_active_skin', activeSkinId);
+        }
+
+        /* ====================================================
+           CẤU HÌNH TRÒ CHƠI & KHỞI TẠO CANVAS
+           ==================================================== */
+        const container = document.getElementById('game-container');
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let laneWidth;
+        const NUM_LANES = 5;
+        const SIDEWALK_WIDTH = 55;
+
+        function resizeCanvas() {
+            width = container.offsetWidth;
+            height = container.offsetHeight;
+            canvas.width = width;
+            canvas.height = height;
+            laneWidth = (width - SIDEWALK_WIDTH * 2) / NUM_LANES;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // ĐẦU VÀO ĐIỀU KHIỂN
+        const keys = { left: false, right: false, up: false, down: false };
+        let useMouseControl = false;
+        let mouseX = width / 2;
+        let mouseAccelerate = false;
+
+        // TRẠNG THÁI GAME
+        let isGameRunning = false;
+        let score = 0;
+        let earnedCoinsThisRun = 0;
+        let currentSpeed = 0;
+        let baseSpeed = 5;
+        let playerX = width / 2;
+        let playerY = height - 120;
+        let playerLives = 3;
+        let playerMaxHP = 100;
+        let playerHP = 100;
+        let playerAmmo = 0;
+        let playerBombs = 0;
+        let invulnerableTimer = 0;
+        let isSpinning = 0; // Hiệu ứng xoay vòng khi đạp vũng dầu
+        let shakeTimer = 0; // Hiệu ứng rung khi đi đường đá
+
+        // HIỆU ỨNG VẬT PHẨM & DỐC
+        let nitroOrangeTimer = 0;
+        let rampJumpTimer = 0;
+        let rainbowTimer = 0;
+        let rocketTimer = 0;
+        let stuckTimer = 0;
+
+        // CẢNH BÁO XE ĐIÊN & THIÊN THẠCH
+        let crazyAlertActive = false;
+        let crazyTargetLane = 0;
+        let crazyCountdown = 3;
+        let crazyTimerInterval = null;
+
+        let meteorActive = false;
+        let meteorX = 0;
+        let meteorY = 0;
+        let meteorTimer = 0; // Đếm ngược 5 giây (~300 frames)
+        let meteorRadius = 150;
+        let meteorShockwaveTimer = 0;
+        let shockwaveSlowdownTimer = 0;
+
+        // MẢNG VẬT THỂ
+        let enemies = [];
+        let items = [];
+        let particles = [];
+        let barriers = [];
+        let potholes = [];
+        let droppedBombs = []; // Mìn/bom người chơi thả
+
+        // NỀN, THỜI GIAN, & ĐƯỜNG CONG
+        let roadOffsetY = 0;
+        let buildings = [];
+        let streetlights = [];
+        let gameTime = 0;
+        let isNight = false;
+        let isHardMode = false;
+        let roadCurveOffset = 0;
+        let targetRoadCurve = 0;
+
+        /* ====================================================
+           KHỞI TẠO TÒA NHÀ & ĐÈN ĐƯỜNG THỰC TẾ
+           ==================================================== */
+        function initEnvironment() {
+            buildings = [];
+            streetlights = [];
+            // Tòa nhà hai bên (Màu gạch, bê tông, không neon)
+            const colors = ['#4a3f35', '#3a404a', '#5a4d41', '#4d5563', '#2c323d', '#615347'];
+            for (let side = 0; side < 2; side++) {
+                let y = -200;
+                while (y < height + 400) {
+                    let h = Math.floor(Math.random() * 80) + 100;
+                    buildings.push({
+                        side: side, // 0: Trái, 1: Phải
+                        y: y,
+                        height: h,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        windows: Math.floor(Math.random() * 4) + 2
+                    });
+                    y += h + 15;
+                }
+            }
+            // Đèn đường cách đều hai bên
+            for (let y = -100; y < height + 300; y += 160) {
+                streetlights.push({ y: y });
+            }
+        }
+        initEnvironment();
+
+        /* ====================================================
+           VẼ CÁC THỰC THỂ NỀN (TÒA NHÀ, VỈA HÈ, ĐÈN ĐƯỜNG)
+           ==================================================== */
+        function drawEnvironment(speed) {
+            roadOffsetY = (roadOffsetY + speed) % 80;
+
+            // Mặt đường nhựa xám đậm chân thực
+            ctx.fillStyle = isNight ? '#16181d' : '#2b2c34';
+            ctx.fillRect(SIDEWALK_WIDTH, 0, width - SIDEWALK_WIDTH * 2, height);
+
+            // Vỉa hè bê tông xám
+            ctx.fillStyle = isNight ? '#252830' : '#6e707d';
+            ctx.fillRect(0, 0, SIDEWALK_WIDTH, height);
+            ctx.fillRect(width - SIDEWALK_WIDTH, 0, SIDEWALK_WIDTH, height);
+
+            // Gờ vạch kẻ vỉa hè Đỏ - Trắng thực tế
+            const curbH = 30;
+            for (let y = -40 + (roadOffsetY % (curbH * 2)); y < height + 40; y += curbH * 2) {
+                ctx.fillStyle = '#c0392b';
+                ctx.fillRect(SIDEWALK_WIDTH - 5, y, 5, curbH);
+                ctx.fillRect(width - SIDEWALK_WIDTH, y, 5, curbH);
+                ctx.fillStyle = '#ecf0f1';
+                ctx.fillRect(SIDEWALK_WIDTH - 5, y + curbH, 5, curbH);
+                ctx.fillRect(width - SIDEWALK_WIDTH, y + curbH, 5, curbH);
+            }
+
+            // Vạch kẻ 5 làn đường (4 vạch nét đứt trắng)
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.setLineDash([30, 30]);
+            ctx.lineWidth = 3;
+            ctx.lineDashOffset = -roadOffsetY;
+            for (let i = 1; i < NUM_LANES; i++) {
+                let x = SIDEWALK_WIDTH + i * laneWidth;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]); // Reset line dash
+
+            // Vẽ Tòa nhà 2 bên
+            buildings.forEach(b => {
+                b.y += speed * 0.85;
+                let bx = b.side === 0 ? 0 : width - SIDEWALK_WIDTH;
+                let bw = SIDEWALK_WIDTH - 6;
+                let drawX = b.side === 0 ? 0 : width - bw;
+
+                ctx.fillStyle = b.color;
+                ctx.fillRect(drawX, b.y, bw, b.height);
+                ctx.strokeStyle = '#111';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(drawX, b.y, bw, b.height);
+
+                // Cửa sổ tòa nhà
+                ctx.fillStyle = isNight ? (Math.random() < 0.7 ? '#f1c40f' : '#2c3e50') : '#7f8c8d';
+                for (let wy = b.y + 12; wy < b.y + b.height - 15; wy += 22) {
+                    ctx.fillRect(drawX + 8, wy, 10, 12);
+                    if (bw > 35) ctx.fillRect(drawX + bw - 18, wy, 10, 12);
+                }
+            });
+
+            // Tái tạo tòa nhà khi ra khỏi màn hình
+            buildings.forEach(b => {
+                if (b.y > height + 100) b.y = -200;
+            });
+
+            // Vẽ Đèn đường & Vầng sáng buổi tối
+            streetlights.forEach(sl => {
+                sl.y += speed;
+                if (sl.y > height + 100) sl.y = -100;
+
+                // Cột đèn
+                ctx.fillStyle = '#7f8c8d';
+                ctx.fillRect(SIDEWALK_WIDTH - 12, sl.y, 4, 12);
+                ctx.fillRect(width - SIDEWALK_WIDTH + 8, sl.y, 4, 12);
+
+                // Vầng sáng đèn đường Buổi Tối
+                if (isNight) {
+                    let gradLeft = ctx.createRadialGradient(SIDEWALK_WIDTH + 10, sl.y, 2, SIDEWALK_WIDTH + 10, sl.y, 70);
+                    gradLeft.addColorStop(0, 'rgba(255, 235, 120, 0.5)');
+                    gradLeft.addColorStop(1, 'transparent');
+                    ctx.fillStyle = gradLeft;
+                    ctx.beginPath(); ctx.arc(SIDEWALK_WIDTH + 10, sl.y, 70, 0, Math.PI * 2); ctx.fill();
+
+                    let gradRight = ctx.createRadialGradient(width - SIDEWALK_WIDTH - 10, sl.y, 2, width - SIDEWALK_WIDTH - 10, sl.y, 70);
+                    gradRight.addColorStop(0, 'rgba(255, 235, 120, 0.5)');
+                    gradRight.addColorStop(1, 'transparent');
+                    ctx.fillStyle = gradRight;
+                    ctx.beginPath(); ctx.arc(width - SIDEWALK_WIDTH - 10, sl.y, 70, 0, Math.PI * 2); ctx.fill();
+                }
+            });
+        }
+
+        /* ====================================================
+           HÀM VẼ CÁC LOẠI XE (XE CHÍNH, CÁN CHÍNH THỰC TẾ)
+           ==================================================== */
+        function drawVehicle(ctx, x, y, w, h, type, color, accent, isPlayer = false, jumping = false) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Hiệu ứng phóng to khi nhảy qua Đường Dốc
+            if (jumping) {
+                ctx.scale(1.3, 1.3);
+                // Bóng đổ dưới mặt đất khi nhảy
+                ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                ctx.beginPath();
+                ctx.ellipse(0, 25, w * 0.6, h * 0.3, 0, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // Bóng đổ thường
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.fillRect(-w / 2 + 3, -h / 2 + 5, w, h);
+            }
+
+            if (type === 'bike') {
+                // XE MÁY (Thân hẹp, biker ngồi trên)
+                ctx.fillStyle = color;
+                ctx.fillRect(-6, -h / 2, 12, h);
+                // Bánh xe
+                ctx.fillStyle = '#111';
+                ctx.fillRect(-4, -h / 2 - 2, 8, 8);
+                ctx.fillRect(-4, h / 2 - 6, 8, 8);
+                // Nón bảo hiểm người lái
+                ctx.fillStyle = accent;
+                ctx.beginPath(); ctx.arc(0, -2, 7, 0, Math.PI * 2); ctx.fill();
+            } else if (type === 'car' || type === 'sport' || type === 'police' || type === 'luxe' || type === 'f1' || type === 'armored' || type === 'monster' || type === 'silver' || type === 'legend' || type === 'crazy') {
+                // XE Ô TÔ / XE THỂ THAO
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.roundRect(-w / 2, -h / 2, w, h, 6);
+                ctx.fill();
+                ctx.strokeStyle = accent;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Kính chắn gió trước & sau
+                ctx.fillStyle = '#1c2833';
+                ctx.fillRect(-w / 2 + 4, -h / 2 + 14, w - 8, 12); // Kính trước
+                ctx.fillRect(-w / 2 + 4, h / 2 - 20, w - 8, 10);  // Kính sau
+
+                // Đèn pha trước (Chế độ đêm phát sáng)
+                ctx.fillStyle = '#f1c40f';
+                ctx.fillRect(-w / 2 + 3, -h / 2, 6, 3);
+                ctx.fillRect(w / 2 - 9, -h / 2, 6, 3);
+
+                // Đèn hậu đỏ
+                ctx.fillStyle = '#e74c3c';
+                ctx.fillRect(-w / 2 + 3, h / 2 - 3, 6, 3);
+                ctx.fillRect(w / 2 - 9, h / 2 - 3, 6, 3);
+
+                // Chi tiết đặc biệt xe Cảnh Sát / Xe Đã Đóng
+                if (type === 'police') {
+                    ctx.fillStyle = (Math.floor(Date.now() / 150) % 2 === 0) ? '#e74c3c' : '#3498db';
+                    ctx.fillRect(-6, -2, 12, 5);
+                }
+
+                // Chi tiết Đèn Pha rọi đường đêm của xe người chơi
+                if (isPlayer && isNight) {
+                    let headlightGrad = ctx.createRadialGradient(0, -h / 2, 10, 0, -h / 2 - 140, 90);
+                    headlightGrad.addColorStop(0, 'rgba(255, 255, 220, 0.7)');
+                    headlightGrad.addColorStop(1, 'transparent');
+                    ctx.fillStyle = headlightGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(-10, -h / 2);
+                    ctx.lineTo(-70, -h / 2 - 160);
+                    ctx.lineTo(70, -h / 2 - 160);
+                    ctx.lineTo(10, -h / 2);
+                    ctx.fill();
+                }
+            } else if (type === 'bus') {
+                // XE BUÝT DÀI
+                ctx.fillStyle = color;
+                ctx.fillRect(-w / 2, -h / 2, w, h);
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-w / 2, -h / 2, w, h);
+
+                // Nóc xe & Cửa sổ dọc hai bên
+                ctx.fillStyle = '#ecf0f1';
+                ctx.fillRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
+                ctx.fillStyle = '#34495e';
+                ctx.fillRect(-w / 2 + 1, -h / 2 + 12, w - 2, 10); // Kính lái
+                for (let wy = -h / 2 + 30; wy < h / 2 - 15; wy += 18) {
+                    ctx.fillRect(-w / 2 + 2, wy, 4, 12);
+                    ctx.fillRect(w / 2 - 6, wy, 4, 12);
+                }
+            } else if (type === 'truck') {
+                // XE TẢI CONTAINER LỚN
+                // Đầu xe
+                ctx.fillStyle = accent;
+                ctx.fillRect(-w / 2, -h / 2, w, 24);
+                // Kính lái
+                ctx.fillStyle = '#111';
+                ctx.fillRect(-w / 2 + 4, -h / 2 + 6, w - 8, 8);
+                // Thùng container đằng sau
+                ctx.fillStyle = color;
+                ctx.fillRect(-w / 2 - 1, -h / 2 + 26, w + 2, h - 28);
+                ctx.strokeStyle = '#111';
+                ctx.strokeRect(-w / 2 - 1, -h / 2 + 26, w + 2, h - 28);
+            }
+
+            ctx.restore();
+        }
+
+        /* ====================================================
+           TẠO CHƯỚNG NGẠI VẬT & VẬT PHẨM (NÍT-RÔ, DỐC, TIỀN)
+           ==================================================== */
+        function spawnEnemy() {
+            let lane = Math.floor(Math.random() * NUM_LANES);
+            let laneX = SIDEWALK_WIDTH + lane * laneWidth + laneWidth / 2;
+
+            // Lựa chọn ngẫu nhiên
+            let rand = Math.random();
+            let type = 'car', w = 38, h = 68, color = '#d35400', accent = '#7f8c8d';
+            let swerve = false;
+            let swerveSpeed = 1.5;
+
+            if (rand < 0.20) {
+                type = 'bike'; w = 22; h = 48; color = '#16a085'; accent = '#e74c3c';
+                if (Math.random() < 0.5) swerve = true;
+            } else if (rand < 0.5) {
+                type = 'car'; w = 38; h = 68; color = '#e67e22'; accent = '#2c3e50';
+                if (Math.random() < 0.3) swerve = true;
+            } else if (rand < 0.7) {
+                type = 'bus'; w = 44; h = 110; color = '#f1c40f'; accent = '#f39c12';
+            } else if (rand < 0.9) {
+                type = 'truck'; w = 46; h = 125; color = '#95a5a6'; accent = '#c0392b';
+            } else {
+                // Boy Phố (xe độ, lạng lách kinh hoàng)
+                type = 'bike'; w = 22; h = 48; color = '#9b59b6'; accent = '#8e44ad';
+                swerve = true;
+                swerveSpeed = 3.5;
+            }
+
+            enemies.push({
+                x: laneX,
+                y: -150,
+                w: w,
+                h: h,
+                type: type,
+                color: color,
+                accent: accent,
+                speedOffset: (Math.random() * 1.5) - 0.75,
+                swerve: swerve,
+                swerveDir: Math.random() < 0.5 ? 1 : -1,
+                swerveSpeed: swerveSpeed,
+                lane: lane
+            });
+        }
+
+        function spawnItem() {
+            let lane = Math.floor(Math.random() * NUM_LANES);
+            let laneX = SIDEWALK_WIDTH + lane * laneWidth + laneWidth / 2;
+
+            let rand = Math.random();
+            let type = 'coin';
+
+            if (rand < 0.3) type = 'coin';
+            else if (rand < 0.45) type = 'nitro_orange';
+            else if (rand < 0.55) type = 'nitro_purple';
+            else if (rand < 0.65) type = 'ramp';
+            else if (rand < 0.72) type = 'rainbow';
+            else if (rand < 0.78) type = 'rocket';
+            else if (rand < 0.84) type = 'ammo'; // Đạn
+            else if (rand < 0.90) type = 'speed_pad'; // Thảm tăng tốc
+            else if (rand < 0.96) type = 'speed_bump'; // Gờ giảm tốc
+            else type = 'chest'; // Rương 3 lựa chọn
+
+            items.push({
+                x: laneX,
+                y: -80,
+                type: type
+            });
+        }
+
+        function spawnBarrier() {
+            let lane = Math.floor(Math.random() * NUM_LANES);
+            let laneX = SIDEWALK_WIDTH + lane * laneWidth + laneWidth / 2;
+            barriers.push({
+                x: laneX,
+                y: -80,
+                w: laneWidth * 0.8,
+                h: 20
+            });
+        }
+
+        function spawnPothole() {
+            let lane = Math.floor(Math.random() * NUM_LANES);
+            let laneX = SIDEWALK_WIDTH + lane * laneWidth + laneWidth / 2;
+            potholes.push({
+                x: laneX,
+                y: -80,
+                radius: 25
+            });
+        }
+
+        function triggerMeteor() {
+            if (meteorActive) return;
+            meteorActive = true;
+            meteorTimer = 300; // Đếm ngược 5 giây (60fps)
+            meteorX = SIDEWALK_WIDTH + Math.random() * (width - SIDEWALK_WIDTH * 2);
+            meteorY = height / 3 + Math.random() * (height / 3);
+            playSound('item');
+        }
+
+        /* ====================================================
+           SỰ KIỆN CẢNH BÁO VÀ KÍCH HOẠT XE ĐIÊN SẮP TỚI
+           ==================================================== */
+        function triggerCrazyCarEvent() {
+            if (crazyAlertActive) return;
+            crazyAlertActive = true;
+            crazyTargetLane = Math.floor(Math.random() * NUM_LANES);
+            crazyCountdown = 3;
+
+            document.getElementById('alert-lane').innerText = crazyTargetLane + 1;
+            document.getElementById('alert-timer').innerText = crazyCountdown;
+            document.getElementById('crazy-alert').style.display = 'block';
+
+            crazyTimerInterval = setInterval(() => {
+                crazyCountdown--;
+                if (crazyCountdown > 0) {
+                    document.getElementById('alert-timer').innerText = crazyCountdown;
+                } else {
+                    clearInterval(crazyTimerInterval);
+                    document.getElementById('crazy-alert').style.display = 'none';
+                    if (isGameRunning) spawnCrazyCar(crazyTargetLane);
+                    crazyAlertActive = false;
+                }
+            }, 1000);
+        }
+
+        function spawnCrazyCar(lane) {
+            let laneX = SIDEWALK_WIDTH + lane * laneWidth + laneWidth / 2;
+            enemies.push({
+                x: laneX,
+                y: height + 200, // Lao lên từ phía sau cực nhanh
+                w: 60,
+                h: 150, // Trở thành xe tải điên khổng lồ
+                type: 'truck',
+                color: '#c0392b',
+                accent: '#000',
+                speedOffset: - (currentSpeed + 15), // Vận tốc xé gió
+                swerve: false,
+                lane: lane
+            });
+        }
+
+        /* ====================================================
+           HIỆU ỨNG HẠT VÀ NỔ (PARTICLES & SHOCKWAVES)
+           ==================================================== */
+        function createExplosion(x, y) {
+            playSound('explode');
+            for (let i = 0; i < 35; i++) {
+                particles.push({
+                    x: x, y: y,
+                    vx: (Math.random() - 0.5) * 16,
+                    vy: (Math.random() - 0.5) * 16,
+                    size: Math.random() * 10 + 4,
+                    color: Math.random() < 0.5 ? '#f39c12' : '#e74c3c',
+                    life: 1.0
+                });
+            }
+        }
+
+        function createFire(x, y) {
+            for (let i = 0; i < 5; i++) {
+                particles.push({
+                    x: x + (Math.random() - 0.5) * 20,
+                    y: y + (Math.random() - 0.5) * 20,
+                    vx: (Math.random() - 0.5) * 2,
+                    vy: Math.random() * 4 + 2,
+                    size: Math.random() * 8 + 4,
+                    color: Math.random() < 0.4 ? '#f1c40f' : (Math.random() < 0.5 ? '#e67e22' : '#c0392b'),
+                    life: 1.0
+                });
+            }
+        }
+
+        function triggerPurpleShockwave() {
+            playSound('item');
+            enemies.forEach(e => {
+                createExplosion(e.x, e.y);
+            });
+            enemies = [];
+            score += 200;
+        }
+
+        /* ====================================================
+           XỬ LÝ VA CHẠM THỰC TẾ (SỬA LỖI ĐỨNG Ở VẠCH KẺ ĐƯỜNG)
+           ==================================================== */
+        function checkAABBCollision(rect1, rect2) {
+            // Sửa lỗi: Mở rộng hitbox ngang (padX âm) để khi đi giữa 2 làn chắc chắn bị kẹt
+            const padX = -6;
+            const padY = 4;
+            return (
+                rect1.x - rect1.w / 2 + padX < rect2.x + rect2.w / 2 - padX &&
+                rect1.x + rect1.w / 2 - padX > rect2.x - rect2.w / 2 + padX &&
+                rect1.y - rect1.h / 2 + padY < rect2.y + rect2.h / 2 - padY &&
+                rect1.y + rect1.h / 2 - padY > rect2.y - rect2.h / 2 + padY
+            );
+        }
+
+        /* ====================================================
+           VÒNG LẶP GAME CHÍNH (GAME LOOP - 60 FPS)
+           ==================================================== */
+        let frameCount = 0;
+
+        function gameLoop() {
+            if (!isGameRunning) return;
+
+            frameCount++;
+            gameTime += 0.01;
+
+            if (score >= 10000) {
+                isHardMode = true;
+                isNight = true; // Đêm vĩnh viễn khi điểm >= 10000
+            } else {
+                isNight = Math.floor(gameTime / 25) % 2 === 1; // Luân phiên
+            }
+
+            if (score > 1500) {
+                targetRoadCurve = Math.sin(score * 0.002) * 100;
+            } else {
+                targetRoadCurve = 0;
+            }
+
+            // Lấy chỉ số skin đang dùng
+            const activeSkin = SKINS[activeSkinId];
+            const maxBaseSpeed = baseSpeed + (activeSkin.speedBonus * 0.08);
+
+            // Xử lý kẹt rào cản
+            if (stuckTimer > 0) {
+                stuckTimer--;
+                currentSpeed = 0; // Đứng yên
+            } else if (useMouseControl) {
+                playerX += (mouseX - playerX) * 0.18;
+                if (mouseAccelerate) {
+                    currentSpeed = Math.min(currentSpeed + 0.15, maxBaseSpeed * 1.8);
+                } else {
+                    currentSpeed = Math.max(currentSpeed - 0.1, maxBaseSpeed * 0.7);
+                }
+            } else {
+                if (keys.left) playerX -= 7;
+                if (keys.right) playerX += 7;
+                if (keys.up) currentSpeed = Math.min(currentSpeed + 0.2, maxBaseSpeed * 1.8);
+                else if (keys.down) currentSpeed = Math.max(currentSpeed - 0.2, 3);
+                else {
+                    if (currentSpeed < maxBaseSpeed) currentSpeed += 0.05;
+                    else if (currentSpeed > maxBaseSpeed) currentSpeed -= 0.05;
+                }
+            }
+
+            // Xử lý hiệu ứng đặc biệt (giảm tốc độ từ thiên thạch)
+            if (shockwaveSlowdownTimer > 0) {
+                shockwaveSlowdownTimer--;
+                currentSpeed *= 0.5;
+            }
+
+            // Hiệu ứng Tên lửa
+            if (rocketTimer > 0) {
+                rocketTimer--;
+                currentSpeed = maxBaseSpeed * 3.5;
+                if (frameCount % 3 === 0) createFire(playerX, playerY + 30);
+            } else if (nitroOrangeTimer > 0) {
+                nitroOrangeTimer--;
+                currentSpeed = maxBaseSpeed * 2.2;
+            }
+
+            if (rampJumpTimer > 0) rampJumpTimer--;
+            if (rainbowTimer > 0) rainbowTimer--;
+
+            // Giới hạn xe trong lòng đường
+            const minX = SIDEWALK_WIDTH + 20;
+            const maxX = width - SIDEWALK_WIDTH - 20;
+            playerX = Math.max(minX, Math.min(maxX, playerX));
+
+            // Cập nhật điểm & Tiền
+            if (frameCount % 6 === 0 && stuckTimer === 0) {
+                score += Math.round(currentSpeed);
+                document.getElementById('hud-score').innerText = score;
+                document.getElementById('hud-speed').innerText = Math.round(currentSpeed * 18) + ' KM/H';
+            }
+
+            // Vẽ Nền & Môi Trường
+            drawEnvironment(currentSpeed);
+
+            // Vẽ vạch đỏ cảnh báo Xe Tải Điên
+            if (crazyAlertActive && frameCount % 10 < 5) {
+                ctx.save();
+                ctx.translate(roadCurveOffset, 0);
+                ctx.fillStyle = 'rgba(231, 76, 60, 0.4)';
+                let alertX = SIDEWALK_WIDTH + crazyTargetLane * laneWidth;
+                ctx.fillRect(alertX, 0, laneWidth, height);
+                ctx.restore();
+            }
+
+            // Sinh chướng ngại vật & Vật phẩm
+            let spawnRate = isHardMode ? 20 : Math.max(30, 75 - Math.floor(score / 300));
+            if (frameCount % spawnRate === 0) spawnEnemy();
+            if (frameCount % 180 === 0) spawnItem();
+            if (frameCount % 300 === 0 && Math.random() < 0.5) spawnBarrier();
+            if (frameCount % 400 === 0 && Math.random() < 0.5) spawnPothole();
+            if (frameCount % 450 === 0) triggerCrazyCarEvent();
+            if (frameCount % 600 === 0 && Math.random() < 0.3) triggerMeteor();
+
+            const playerRect = { x: playerX, y: playerY, w: 38, h: 68 };
+            const isInvincible = rainbowTimer > 0 || rampJumpTimer > 0;
+
+            // Xử lý Sự kiện Thiên Thạch
+            if (meteorActive) {
+                meteorTimer--;
+
+                // Vẽ vòng tròn cảnh báo đỏ
+                if (meteorTimer > 0) {
+                    ctx.save();
+                    ctx.strokeStyle = `rgba(231, 76, 60, ${0.5 + Math.sin(frameCount * 0.2) * 0.5})`;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(meteorX, meteorY, meteorRadius, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillStyle = 'rgba(231, 76, 60, 0.2)';
+                    ctx.fill();
+                    ctx.restore();
+                    meteorY += currentSpeed * 0.05; // Trôi nhẹ theo đường
+                } else if (meteorTimer === 0) {
+                    // Thiên thạch rơi
+                    playSound('explode');
+                    meteorShockwaveTimer = 30; // Hiện sóng xung kích trong 0.5s
+                    for (let i = 0; i < 40; i++) createFire(meteorX, meteorY);
+
+                    // Kiểm tra người chơi có nằm trong vùng sóng không
+                    let dist = Math.hypot(playerX - meteorX, playerY - meteorY);
+                    if (dist < meteorRadius && !isInvincible) {
+                        shockwaveSlowdownTimer = 120; // Chậm 2 giây
+                    }
+
+                    // Nổ tung xe địch trong vòng tròn
+                    for (let i = enemies.length - 1; i >= 0; i--) {
+                        let e = enemies[i];
+                        if (Math.hypot(e.x - meteorX, e.y - meteorY) < meteorRadius) {
+                            createExplosion(e.x, e.y);
+                            enemies.splice(i, 1);
+                            score += 100;
+                        }
+                    }
+                }
+
+                if (meteorShockwaveTimer > 0) {
+                    meteorShockwaveTimer--;
+                    ctx.save();
+                    ctx.strokeStyle = `rgba(243, 156, 18, ${meteorShockwaveTimer / 30})`;
+                    ctx.lineWidth = 15;
+                    ctx.beginPath();
+                    ctx.arc(meteorX, meteorY, meteorRadius + (30 - meteorShockwaveTimer) * 5, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                } else if (meteorTimer < 0) {
+                    meteorActive = false;
+                }
+            }
+
+            // Xử lý Rào Cản
+            for (let i = barriers.length - 1; i >= 0; i--) {
+                let b = barriers[i];
+                b.y += currentSpeed;
+
+                ctx.fillStyle = '#e67e22'; // Cam
+                ctx.fillRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h);
+                ctx.fillStyle = '#111';
+                for (let j = b.x - b.w / 2 + 5; j < b.x + b.w / 2; j += 15) {
+                    ctx.fillRect(j, b.y - b.h / 2, 10, b.h);
+                }
+
+                if (!isInvincible && checkAABBCollision(playerRect, b)) {
+                    playSound('hit');
+                    stuckTimer = 120; // Kẹt 2 giây
+                    barriers.splice(i, 1);
+                    createExplosion(playerX, playerY - 30);
+                    continue;
+                }
+                if (b.y > height + 100) barriers.splice(i, 1);
+            }
+
+            // Xử lý Hố Thụt
+            for (let i = potholes.length - 1; i >= 0; i--) {
+                let p = potholes[i];
+                p.y += currentSpeed;
+
+                ctx.fillStyle = '#111';
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 3; ctx.stroke();
+
+                if (!isInvincible && Math.hypot(playerX - p.x, playerY - p.y) < p.radius) {
+                    gameOver('🕳 BẠN ĐÃ RƠI XUỐNG HỐ TỬ THẦN!');
+                    return;
+                }
+                if (p.y > height + 100) potholes.splice(i, 1);
+            }
+
+            // Vật phẩm
+            for (let i = items.length - 1; i >= 0; i--) {
+                let it = items[i];
+                it.y += currentSpeed;
+
+                ctx.save();
+                ctx.translate(it.x, it.y);
+                if (it.type === 'coin') {
+                    ctx.fillStyle = '#f1c40f'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#d35400'; ctx.font = 'bold 12px Orbitron'; ctx.fillText('$', -4, 4);
+                } else if (it.type === 'nitro_orange') {
+                    ctx.fillStyle = '#e67e22'; ctx.fillRect(-10, -14, 20, 28);
+                    ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif'; ctx.fillText('🔥', -7, 5);
+                } else if (it.type === 'nitro_purple') {
+                    ctx.fillStyle = '#8e44ad'; ctx.fillRect(-10, -14, 20, 28);
+                    ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif'; ctx.fillText('⚡', -7, 5);
+                } else if (it.type === 'ramp') {
+                    ctx.fillStyle = '#7f8c8d'; ctx.fillRect(-22, -15, 44, 30);
+                    ctx.fillStyle = '#f39c12'; ctx.beginPath(); ctx.moveTo(-16, 8); ctx.lineTo(0, -10); ctx.lineTo(16, 8); ctx.fill();
+                } else if (it.type === 'rainbow') {
+                    let grad = ctx.createLinearGradient(-10, -14, 10, 14);
+                    grad.addColorStop(0, "red"); grad.addColorStop(0.33, "yellow"); grad.addColorStop(0.66, "green"); grad.addColorStop(1, "blue");
+                    ctx.fillStyle = grad; ctx.fillRect(-10, -14, 20, 28);
+                    ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif'; ctx.fillText('🌈', -7, 5);
+                } else if (it.type === 'rocket') {
+                    ctx.fillStyle = '#c0392b'; ctx.fillRect(-6, -18, 12, 36);
+                    ctx.fillStyle = '#f1c40f'; ctx.beginPath(); ctx.moveTo(-6, -18); ctx.lineTo(0, -28); ctx.lineTo(6, -18); ctx.fill();
+                } else if (it.type === 'mystery_box') {
+                    ctx.fillStyle = (frameCount % 10 < 5) ? '#9b59b6' : '#8e44ad';
+                    ctx.fillRect(-14, -14, 28, 28);
+                    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Orbitron'; ctx.fillText('?', -5, 6);
+                } else if (it.type === 'ammo') {
+                    ctx.fillStyle = '#f1c40f'; ctx.fillRect(-4, -10, 8, 20); // Đạn
+                    ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.moveTo(-4, -10); ctx.lineTo(0, -16); ctx.lineTo(4, -10); ctx.fill();
+                } else if (it.type === 'speed_pad') {
+                    ctx.fillStyle = '#3498db'; ctx.fillRect(-25, -25, 50, 50);
+                    ctx.fillStyle = '#fff'; ctx.font = 'bold 30px sans-serif'; ctx.fillText('^', -9, 10);
+                } else if (it.type === 'speed_bump') {
+                    ctx.fillStyle = '#f1c40f'; ctx.fillRect(-35, -5, 70, 10);
+                    ctx.fillStyle = '#111'; ctx.fillRect(-15, -5, 10, 10); ctx.fillRect(5, -5, 10, 10);
+                } else if (it.type === 'chest') {
+                    ctx.fillStyle = '#f1c40f'; ctx.fillRect(-16, -14, 32, 28);
+                    ctx.fillStyle = '#e74c3c'; ctx.fillRect(-16, -2, 32, 4); // Dây đỏ
+                    ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.fillText('★', -7, 5);
+                }
+                ctx.restore();
+
+                const itemRect = { x: it.x, y: it.y, w: 28, h: 28 };
+                if (checkAABBCollision(playerRect, itemRect)) {
+                    if (it.type !== 'speed_bump') playSound('item');
+                    if (it.type === 'mystery_box') {
+                        let rand = Math.random();
+                        if (rand < 0.1) {
+                            gameOver('💣 BẠN ĐÃ ĂN TRÚNG MÌN TRONG HỘP BÍ ẨN!');
+                            return;
+                        } else if (rand < 0.55) {
+                            coins += 50; earnedCoinsThisRun += 50;
+                        } else {
+                            nitroOrangeTimer = 180;
+                        }
+                    } else if (it.type === 'coin') {
+                        coins += 20; earnedCoinsThisRun += 20;
+                    } else if (it.type === 'nitro_orange') {
+                        nitroOrangeTimer = 180;
+                    } else if (it.type === 'nitro_purple') {
+                        triggerPurpleShockwave();
+                    } else if (it.type === 'ramp') {
+                        rampJumpTimer = 45;
+                    } else if (it.type === 'rainbow') {
+                        rainbowTimer = 300; // 5 giây vô địch
+                    } else if (it.type === 'rocket') {
+                        rocketTimer = 300; // 5 giây cực nhanh
+                    } else if (it.type === 'ammo') {
+                        playerAmmo += 3; updateHPHUD();
+                    } else if (it.type === 'speed_pad') {
+                        nitroOrangeTimer = 120; // Tăng tốc
+                    } else if (it.type === 'speed_bump') {
+                        shockwaveSlowdownTimer = 30; // Giảm tốc
+                        playSound('hit');
+                    } else if (it.type === 'chest') {
+                        items.splice(i, 1);
+                        openChest();
+                        return; // Dừng loop khi mở rương
+                    }
+
+                    document.getElementById('hud-coins').innerText = '$' + coins;
+                    items.splice(i, 1);
+                    continue;
+                }
+                if (it.y > height + 100) items.splice(i, 1);
+            }
+
+            // Xe Cản & Xe Điên
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let e = enemies[i];
+                e.y += currentSpeed + e.speedOffset;
+
+                // AI Lạng Lách
+                if (e.swerve) {
+                    e.x += e.swerveDir * 1.5;
+                    let leftBound = SIDEWALK_WIDTH + e.lane * laneWidth + 10;
+                    let rightBound = SIDEWALK_WIDTH + (e.lane + 1) * laneWidth - 10;
+                    if (e.x < leftBound || e.x > rightBound) {
+                        e.swerveDir *= -1; // Đổi hướng
+                    }
+                }
+
+                drawVehicle(ctx, e.x, e.y, e.w, e.h, e.type, e.color, e.accent);
+
+                const enemyRect = { x: e.x, y: e.y, w: e.w, h: e.h };
+                if (!isInvincible && checkAABBCollision(playerRect, enemyRect)) {
+                    if (nitroOrangeTimer > 0 || rocketTimer > 0) {
+                        createExplosion(e.x, e.y);
+                        enemies.splice(i, 1);
+                        score += 100;
+                        continue;
+                    } else if (invulnerableTimer === 0) {
+                        takeDamage(50);
+                        if (!isGameRunning) return; // Nếu hết mạng thì dừng
+                        createExplosion(e.x, e.y); // Vẫn nổ xe địch nhưng mất máu
+                        enemies.splice(i, 1);
+                        continue;
+                    }
+                }
+                if (e.y > height + 150 || e.y < -200) enemies.splice(i, 1);
+            }
+
+            if (invulnerableTimer > 0) invulnerableTimer--;
+
+            // Vẽ Xe Người Chơi
+            if (invulnerableTimer % 6 < 3) {
+                if (rainbowTimer > 0 && frameCount % 2 === 0) {
+                    particles.push({
+                        x: playerX + (Math.random() - 0.5) * 10, y: playerY + 30,
+                        vx: 0, vy: 2, size: Math.random() * 5 + 4,
+                        color: `hsl(${frameCount % 360}, 100%, 50%)`,
+                        life: 1.0
+                    });
+                }
+                drawVehicle(
+                    ctx, playerX, playerY, 38, 68,
+                    activeSkin.bodyType, activeSkin.color, activeSkin.accent,
+                    true, isInvincible
+                );
+            }
+
+            // Hạt lửa / hạt nổ
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx; p.y += p.vy; p.life -= 0.04;
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0, p.size * p.life), 0, Math.PI * 2); ctx.fill();
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        /* ====================================================
+           CẬP NHẬT HUD, MẠNG SỐNG & HP
+           ==================================================== */
+        function updateHeartsDisplay() {
+            let heartsStr = '';
+            for (let i = 0; i < playerLives; i++) heartsStr += '♥';
+            document.getElementById('hud-hearts').innerText = heartsStr || '☠';
+        }
+
+        function updateHPHUD() {
+            let hpBar = document.getElementById('hud-hp-bar');
+            let hpVal = document.getElementById('hud-hp-val');
+            let pct = Math.max(0, playerHP / playerMaxHP * 100);
+            hpBar.style.width = pct + '%';
+            hpVal.innerText = Math.round(playerHP);
+            document.getElementById('hud-ammo').innerText = playerAmmo;
+            document.getElementById('hud-bombs').innerText = playerBombs;
+        }
+
+        function takeDamage(amount) {
+            if (invulnerableTimer > 0) return;
+            playerHP -= amount;
+            playSound('hit');
+            createExplosion(playerX, playerY);
+            if (playerHP <= 0) {
+                playerLives--;
+                updateHeartsDisplay();
+                if (playerLives <= 0) {
+                    gameOver('💥 BẠN ĐÃ TÔNG VÀO XE KHÁC!');
+                    return;
+                } else {
+                    playerHP = playerMaxHP; // Hồi đầy máu khi mất mạng
+                }
+            }
+            updateHPHUD();
+            invulnerableTimer = 60;
+            stuckTimer = 0;
+        }
+
+        /* ====================================================
+           KHỞI ĐỘNG VÀ KẾT THÚC TRÒ CHƠI
+           ==================================================== */
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-over-screen').classList.add('hidden');
+
+            const activeSkin = SKINS[activeSkinId];
+            playerLives = 1 + activeSkin.extraLives;
+            playerMaxHP = 100;
+            playerHP = 100;
+            playerAmmo = 0;
+            updateHeartsDisplay();
+            updateHPHUD();
+
+            isGameRunning = true;
+            score = 0;
+            earnedCoinsThisRun = 0;
+            currentSpeed = baseSpeed;
+            playerX = width / 2;
+            playerY = height - 120;
+            enemies = []; items = []; particles = [];
+            barriers = []; potholes = [];
+            nitroOrangeTimer = 0; rampJumpTimer = 0; invulnerableTimer = 0;
+            rainbowTimer = 0; rocketTimer = 0; stuckTimer = 0;
+            meteorActive = false; meteorShockwaveTimer = 0; shockwaveSlowdownTimer = 0;
+            gameTime = 0;
+            isHardMode = false;
+            roadCurveOffset = 0;
+            targetRoadCurve = 0;
+
+            document.getElementById('hud-coins').innerText = '$' + coins;
+            gameLoop();
+        }
+
+        function gameOver(reason) {
+            isGameRunning = false;
+            playSound('explode');
+            saveUserData();
+
+            document.getElementById('death-reason').innerText = reason;
+            document.getElementById('final-stats').innerText = `Điểm Số: ${score} | Tiền Thu Được: +$${earnedCoinsThisRun}`;
+            document.getElementById('game-over-screen').classList.remove('hidden');
+        }
+
+        /* ====================================================
+           SỰ KIỆN BÀN PHÍM, CHUỘT & NÚT CẢM ỨNG
+           ==================================================== */
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+        });
+
+        // Toggle Chuột
+        const mouseToggle = document.getElementById('mouse-toggle');
+        mouseToggle.addEventListener('change', (e) => {
+            useMouseControl = e.target.checked;
+        });
+
+        // Lái xe bằng Chuột
+        window.addEventListener('mousemove', (e) => {
+            if (!useMouseControl || !isGameRunning) return;
+            const rect = canvas.getBoundingClientRect();
+            // Lái xe sẽ bị offset theo đường cong
+            mouseX = (e.clientX - rect.left) - roadCurveOffset;
+        });
+
+        // Chuột phải = Tăng tốc. Chuột trái = Bắn đạn
+        canvas.addEventListener('mousedown', (e) => {
+            if (!isGameRunning) return;
+            if (e.button === 2 && useMouseControl) { // Chuột phải
+                mouseAccelerate = true;
+            } else if (e.button === 0 && playerAmmo > 0) { // Chuột trái (Bắn)
+                const rect = canvas.getBoundingClientRect();
+                const clickX = (e.clientX - rect.left) - roadCurveOffset;
+                const clickY = e.clientY - rect.top;
+
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    let en = enemies[i];
+                    if (clickX >= en.x - en.w / 2 - 15 && clickX <= en.x + en.w / 2 + 15 &&
+                        clickY >= en.y - en.h / 2 - 15 && clickY <= en.y + en.h / 2 + 15) {
+
+                        createExplosion(en.x, en.y);
+                        enemies.splice(i, 1);
+                        playerAmmo--;
+                        updateHPHUD();
+                        score += 50;
+                        break;
+                    }
+                }
+            }
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (!useMouseControl) return;
+            if (e.button === 2) {
+                mouseAccelerate = false;
+            }
+        });
+
+        // Chống hiện Menu khi nhấp chuột phải
+        window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        /* ====================================================
+           RƯƠNG BÍ ẨN (CHEST ROGUELIKE UI)
+           ==================================================== */
+        function openChest() {
+            isGameRunning = false; // Pause game
+            const chestModal = document.getElementById('chest-modal');
+            const container = document.getElementById('chest-cards-container');
+            container.innerHTML = '';
+            playSound('item');
+
+            const rewards = [
+                { icon: '🚀', desc: 'TÊN LỬA', action: () => { rocketTimer = 300; } },
+                { icon: '💰', desc: '+150 TIỀN', action: () => { coins += 150; earnedCoinsThisRun += 150; document.getElementById('hud-coins').innerText = '$' + coins; } },
+                { icon: '💖', desc: '+1 MẠNG', action: () => { playerLives++; updateHeartsDisplay(); } },
+                { icon: '🛡️', desc: '+50 MÁU', action: () => { playerHP = Math.min(playerHP + 50, playerMaxHP); updateHPHUD(); } },
+                { icon: '🔫', desc: '+3 ĐẠN', action: () => { playerAmmo += 3; updateHPHUD(); } },
+                { icon: '🌈', desc: 'CẦU VỒNG', action: () => { rainbowTimer = 300; } }
+            ];
+
+            let shuffled = rewards.sort(() => 0.5 - Math.random());
+            let selected = shuffled.slice(0, 3);
+
+            selected.forEach(reward => {
+                let card = document.createElement('div');
+                card.className = 'chest-card';
+                card.innerHTML = `<div class="chest-card-icon">${reward.icon}</div><div class="chest-card-desc">${reward.desc}</div>`;
+                card.onclick = () => {
+                    reward.action();
+                    chestModal.style.display = 'none';
+                    isGameRunning = true;
+                    gameLoop(); // Resume game
+                };
+                container.appendChild(card);
+            });
+            chestModal.style.display = 'flex';
+        }
+
+        // Nút bấm di động Touch
+        const bindTouch = (id, keyName) => {
+            const el = document.getElementById(id);
+            el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyName] = true; });
+            el.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyName] = false; });
+        };
+        bindTouch('btn-left', 'left');
+        bindTouch('btn-right', 'right');
+        bindTouch('btn-up', 'up');
+        bindTouch('btn-down', 'down');
+
+        /* ====================================================
+           CỬA HÀNG SKINS (SHOP UI & RENDER)
+           ==================================================== */
+        function renderShop() {
+            document.getElementById('shop-coins-display').innerText = `Số Dư: $${coins}`;
+            const grid = document.getElementById('shop-grid');
+            grid.innerHTML = '';
+
+            SKINS.forEach(skin => {
+                const isOwned = ownedSkins.includes(skin.id);
+                const isActive = activeSkinId === skin.id;
+
+                const card = document.createElement('div');
+                card.className = `skin-card ${isActive ? 'active' : ''}`;
+
+                // Canvas xem trước xe
+                const skinCanvas = document.createElement('canvas');
+                skinCanvas.className = 'skin-canvas';
+                skinCanvas.width = 60; skinCanvas.height = 90;
+                const sCtx = skinCanvas.getContext('2d');
+                drawVehicle(sCtx, 30, 45, 32, 58, skin.bodyType, skin.color, skin.accent);
+
+                card.appendChild(skinCanvas);
+
+                const name = document.createElement('div');
+                name.className = 'skin-name';
+                name.innerText = skin.name;
+                card.appendChild(name);
+
+                const stat = document.createElement('div');
+                stat.className = 'skin-stat';
+                stat.innerText = `+${skin.speedBonus}% Tốc Độ | +${skin.extraLives} Mạng`;
+                card.appendChild(stat);
+
+                const btn = document.createElement('button');
+                btn.className = 'skin-btn';
+
+                if (isActive) {
+                    btn.innerText = 'ĐANG DÙNG';
+                    btn.classList.add('skin-btn-equipped');
+                } else if (isOwned) {
+                    btn.innerText = 'CHỌN XE';
+                    btn.classList.add('skin-btn-equip');
+                    btn.onclick = () => {
+                        activeSkinId = skin.id;
+                        saveUserData();
+                        renderShop();
+                    };
+                } else {
+                    btn.innerText = `MUA ($${skin.price})`;
+                    btn.classList.add('skin-btn-buy');
+                    btn.onclick = () => {
+                        if (coins >= skin.price) {
+                            coins -= skin.price;
+                            ownedSkins.push(skin.id);
+                            activeSkinId = skin.id;
+                            saveUserData();
+                            renderShop();
+                        } else {
+                            alert('Bạn không đủ tiền!');
+                        }
+                    };
+                }
+
+                card.appendChild(btn);
+                grid.appendChild(card);
+            });
+        }
+
+        document.getElementById('btn-open-shop').addEventListener('click', () => {
+            renderShop();
+            document.getElementById('shop-modal').style.display = 'flex';
+        });
+
+        document.getElementById('btn-close-shop').addEventListener('click', () => {
+            document.getElementById('shop-modal').style.display = 'none';
+        });
+
+        // Bật tắt modal Hướng dẫn
+        document.getElementById('btn-guide').addEventListener('click', () => {
+            document.getElementById('guide-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-guide').addEventListener('click', () => {
+            document.getElementById('guide-modal').classList.add('hidden');
+        });
+
+        document.getElementById('btn-start').addEventListener('click', startGame);
+        document.getElementById('btn-restart').addEventListener('click', startGame);
+        document.getElementById('btn-home').addEventListener('click', () => {
+            document.getElementById('game-over-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        });
+    </script>
+</body>
+
+</html>
